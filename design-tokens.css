@@ -1,0 +1,59 @@
+/* design-tokens.css — brand colours measured from assets/brand/logo-640.jpg
+   Logo: black background, turquoise #27F2DF, white #FFFFFF.
+   Contrast (WCAG): turquoise on black 14.85:1 · black on turquoise 14.85:1 · turquoise on white 1.41:1 (FAIL)
+   → On light backgrounds never use the turquoise for text or thin lines; use --accent-on-light (5.02:1 on white).
+   The app follows Telegram's colour scheme (dark/light); brand colours are the accent layer on top. */
+
+:root {
+  /* Brand (measured) */
+  --brand-black: #000000;
+  --brand-cyan:  #27f2df;
+  --brand-white: #ffffff;
+
+  /* Top bar: always black in BOTH light and dark schemes, so the opaque JPG logo needs no transparent version.
+     Also call Telegram.WebApp.setHeaderColor('#000000') (VERIFY the exact API in the current docs). */
+  --header-bg: #000000;
+  --header-fg: #ffffff;
+
+  /* Accent usage */
+  --accent:          var(--brand-cyan);   /* fills, active states, focus rings on dark surfaces */
+  --on-accent:       #000000;             /* text/icons placed on a turquoise fill */
+  --accent-on-light: #087d72;             /* turquoise darkened to the same hue for text/links on light surfaces */
+
+  /* Presence: green = active, grey = inactive (owner's decision). Do not reuse green for buy/sell. */
+  --presence-active:   #22c55e;           /* "نشط الآن" — 9.2:1 on black */
+  --presence-inactive: #9aa0a6;           /* grey: inactive — 7.9:1 on black */
+  --warning: #f59e0b;
+  /* Always pair a status colour with a text label; never rely on colour alone. */
+
+  /* Shape and rhythm */
+  --radius: 12px;
+  --space: 8px;
+}
+
+/* Dark scheme = the logo's own look (default) */
+:root, :root[data-scheme="dark"] {
+  --bg:        var(--tg-theme-bg-color, #000000);
+  --surface:   var(--tg-theme-secondary-bg-color, #0f0f0f);
+  --text:      var(--tg-theme-text-color, #ffffff);
+  --text-muted:#b3b3b3;                       /* 10:1 on black */
+  --link:      var(--accent);
+  --button-bg: var(--accent);
+  --button-fg: var(--on-accent);
+}
+
+/* Light scheme (Telegram light theme) */
+:root[data-scheme="light"] {
+  --bg:        var(--tg-theme-bg-color, #ffffff);
+  --surface:   var(--tg-theme-secondary-bg-color, #f2f4f5);
+  --text:      var(--tg-theme-text-color, #000000);
+  --text-muted:#5b6770;
+  --link:      var(--accent-on-light);
+  --button-bg: var(--accent-on-light);        /* white text on #087d72 = 5.02:1 */
+  --button-fg: #ffffff;
+  --presence-active:   #15803d;               /* 5.0:1 on white */
+  --presence-inactive: #6b7280;               /* grey: inactive — 4.8:1 on white */
+}
+
+/* RTL-first layout */
+html { direction: rtl; }

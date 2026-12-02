@@ -312,4 +312,16 @@ Merge in dependency order, run the checks after every merge, and tick the checkb
 Owner: write `APPROVED` and the date here to allow Phase 0 to start: ____________________
 APPROVED 02-12-2026
 ## 21. Deviations (agent fills during Phase 0 and later)
-_(empty)_
+### T0 (Phase 0 audit, 2026-12-03)
+
+- **Paths / المسارات:** `0001_init.sql`, `design-tokens.css`, `logo-640.jpg` and `glossary.md` are at the repository root, not in `migrations/`, `assets/` or `docs/`; `docs/guide-ar.md` does not exist. Owner decision: keep the files where they are until a move into the project folder is requested. / الملفات المذكورة في جذر المستودع، وتبقى كما هي حتى يطلب المالك نقلها.
+- **Project location / مكان المشروع:** the Worker project is inside `template/`, not at the repo root. Every `npm`/`wrangler` command therefore runs after `cd template`; `AGENTS.md` §Commands was updated accordingly.
+- **Template vs target / القالب مقابل الخطة:** `template/` is a complete e-commerce app with 7 tables (`settings`, `categories`, `banners`, `products`, `customers`, `orders`, `order_items`), cart/checkout/order flows, JWT sessions, an admin cookie login and `ADMIN_IDS`. T1 must replace them with the 24-table listing-only model from the root `0001_init.sql`; `template/drizzle/0000_init.sql` is obsolete and must not be used.
+- **Tests / الاختبارات:** the template has no test runner and no Playwright config. Owner decision: add Vitest and Playwright (both free) in T1/T4; `npm test` and `npx playwright test` are not available yet.
+- **Observability / السجلات:** `wrangler.jsonc` enables Observability. Since 2026-12-01 the Workers Free plan includes 0.5 GB ingestion/day and 7-day retention, so no paid service is needed.
+- **Git:** local `main` and `origin/main` had diverged (local added `APPROVED`, remote had a different commit message). T0 merged `origin/main` into `main`, kept the local `APPROVED` line and pushed `main`. No `upstream` remote was added (owner decision); `origin` is the owner's repository.
+- **Presence / الحضور:** `AGENTS.md` said green/red; owner confirmed green/grey and that `hide_last_seen` is final. `AGENTS.md` was corrected; the warning in §18 item 11 is resolved.
+- **Currency / العملة:** owner confirmed `DZD` (ISO) as the quote currency; the earlier `DZ` suggestion is rejected, and the seed/`app_settings.quote_currency` stay `DZD`.
+- **Status line / سطر الحالة:** the header still says "Status: DRAFT …" although §20 contains `APPROVED 02-12-2026`; left unchanged on purpose (only the owner edits that line).
+- **Parallel work / التوازي:** owner decided to serialize T2 → T5 → T6 and keep T4/T7 parallel; the §17 table is left unchanged (only the owner edits it).
+- **Free-tier limits / الحدود:** verified on official Cloudflare pages on 2026-12-03. All §3 numbers match: Workers 100k requests/day and 5 cron triggers/account, D1 5M rows read / 100k rows written / 5 GB, KV 100k reads / 1k writes / 1 GB, Durable Objects 100k requests / 13k GB-s. Static asset requests are free and unlimited; D1 Time Travel is 7 days on the free plan.

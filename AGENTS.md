@@ -49,7 +49,7 @@ Base template: `github.com/motalim-ai/free-web-telegram-pwa` (Cloudflare Workers
 
 ## Client rules
 - Mini App is RTL-first (Arabic default); keep strings in a dictionary so other languages can be added.
-- Colours come from `assets/design-tokens.css` (brand: black `#000000`, turquoise `#27F2DF`, white). Never put turquoise text on a light background (use `--accent-on-light`). Follow Telegram's `colorScheme`/`themeParams`. Presence green/red is always paired with a text label and never reused for buy/sell.
+- Colours come from `assets/design-tokens.css` (brand: black `#000000`, turquoise `#27F2DF`, white). Never put turquoise text on a light background (use `--accent-on-light`). Follow Telegram's `colorScheme`/`themeParams`. Presence green/grey is always paired with a text label and never reused for buy/sell.
 - Local copy: `DeviceStorage`/`localStorage` = cache only. `CloudStorage` (Telegram cloud, per user per bot: ≤1024 keys, key ≤128 chars, value ≤4096 chars) is an optional mirror of small preferences/drafts. Never store secrets there.
 - Reference data (currencies, banks, payment methods) lives in D1, is managed by staff with `ref.manage`, and reaches the app as ONE versioned bundle (`GET /api/ref`) with logos inlined as small base64 WebP. Re-download it only when `ref_version` changes. Never fetch logos one by one. Wilayas stay a static JSON list.
 - Telegram storage may be cleared at any time: the app must rebuild itself from the server.
@@ -87,35 +87,57 @@ The owner may run several chats at once. To avoid collisions:
 - One chat = one task from `plan.md` §17 = one branch `task/<id>-<name>` in its **own worktree folder** next to the main one (`../dinarswap-bot-<id>`). Never work inside the main folder.
 - Touch only the files of your task. Prefer adding new files over editing shared ones (router/entry file, `package.json` and lockfile, `wrangler` config, shared types, the i18n dictionary). If a shared file must change, keep the edit minimal and list it in your final report.
 - Do **not** edit `plan.md` checkboxes or `AGENTS.md` in a task branch; the owner ticks boxes after merging. Put deviations and open questions in your final report.
-- Do **not** create migration files. The schema is `migrations/0001_init.sql`; if it needs a change, stop and ask the owner so changes are applied one at a time.
+- Do **not** create migration files. The schema is `0001_init.sql` at the repository root; if it needs a change, stop and ask the owner so changes are applied one at a time.
 - Local setup in a new worktree: copy `.dev.vars` from the main folder (it is gitignored), run `npm install`, and start `wrangler dev` on a port different from the other worktrees. Local D1 state is per worktree.
 - Before finishing: merge or rebase the latest `main` into your branch, run the verification steps, commit. Do not merge into `main` yourself unless the owner asks.
 - Final report (in Arabic for the owner): what changed, files touched, commands run with results, shared files touched, open questions.
 
 ## Repository layout (this repository is `dinarswap-bot`)
-The Telegram bot **and** the Mini App pages live in this one repository (one Cloudflare Worker project). The public website `dinarswap-web` is a separate repository and is out of scope here.
+The Worker project (bot + Mini App API + static app) lives in `template/`. The plan, rules and brand/dictionary files stay at the repository root; the owner may later ask to move them into the project folder.
 ```
 dinarswap-bot/
-├─ AGENTS.md                 rules for the agent (this file)
-├─ plan.md                   the plan; the owner approves it before any work
-├─ tables-ar.md              Arabic data dictionary (for the owner)
-├─ docs/                     README.md (index + what to read per task), glossary.md (EN-AR terms), guide-ar.md (owner's guide)
-├─ migrations/0001_init.sql  database schema (24 tables) + seed
-├─ assets/brand/logo-640.jpg
-├─ assets/design-tokens.css
-└─ ...the existing template files (README, source code, wrangler config)
+├─ AGENTS.md                  working rules (this file)
+├─ plan.md                    approved plan; deviations recorded in §21
+├─ tables-ar.md               Arabic data dictionary (for the owner)
+├─ glossary.md                EN↔AR terms (at the root, not docs/)
+├─ README.md                  docs map + per-task reading list
+├─ docs/                      template's original stages 1-idea.md … 5-deploy.md (guide-ar.md not present yet)
+├─ 0001_init.sql              canonical 24-table schema + seed (at the root, NOT migrations/)
+├─ design-tokens.css          brand tokens (at the root, NOT assets/)
+├─ logo-640.jpg               brand logo (at the root, NOT assets/brand/)
+├─ .gitignore                 ignores .dev.vars, .wrangler, node_modules, dist, projects/
+└─ template/                  Cloudflare Worker project (all npm/wrangler commands run here)
+   ├─ wrangler.jsonc, package.json, package-lock.json, vite.config.ts, tsconfig*.json, drizzle.config.ts, index.html
+   ├─ src/worker/             index.ts, auth.ts, env.ts, telegram.ts, images.ts, imageKeys.ts, db/schema.ts, routes/{store,admin,bot}.ts
+   ├─ src/client/             App.tsx, main.tsx, state.tsx, types.ts, lib/*, components/*, shop/*, admin/*
+   ├─ drizzle/0000_init.sql   obsolete e-commerce schema (do NOT use; replaced by root 0001_init.sql in T1)
+   ├─ seed/seed.sql           template demo data (to be replaced for DinarSwap)
+   ├─ public/                 sw.js, _headers, favicon.svg, icons/, demo/, brand/
+   └─ scripts/                setup, init-local, dev-vars, bot-check, bot:setup, secrets:push, pwa-icons, demo-art, brand-art
 ```
-The template's real structure is unknown until the Phase 0 audit. After it, write the actual layout here and under "Deviations" in `plan.md`, and move `migrations/` and `assets/` if the template expects them elsewhere.
+T0 audit confirmed this layout. Older references to `migrations/`, `assets/` or `docs/guide-ar.md` mean the files listed above until the owner approves a move.
 
-## Commands (confirm after the Phase 0 audit, then update this list)
+## Commands (T0 audit: run all of them inside `template/`)
 ```
+cd template
 npm install
-npx wrangler dev
-npx wrangler d1 migrations apply DB --local
+npm run setup                 # .dev.vars + local DB (template demo data)
+npm run dev                   # local app at http://localhost:5174
+npm run typecheck             # tsc -b
+npm run build                 # tsc -b && vite build
+npm run deploy                # build + wrangler deploy
+npm run db:migrate:local      # wrangler d1 migrations apply DB --local
+npm run db:migrate:remote
+npm run db:seed:local
+npm run db:seed:remote
+npm run bot:check
+npm run bot:setup -- https://<worker>.<account>.workers.dev
+npm run secrets:push
 npx wrangler d1 execute DB --local --command "EXPLAIN QUERY PLAN <query>"
-npm test
-npx playwright test
+npm test                      # to be added in T1 (Vitest)
+npx playwright test           # to be added in T4 (Playwright)
 ```
+`wrangler.jsonc` still has zero placeholders for the D1/KV ids and the Worker name `my-app`; fill them from the owner's Cloudflare account before deploy.
 
 ## Do not
 - Poll faster than `plan.md` allows, or add background loops that burn Worker requests.
